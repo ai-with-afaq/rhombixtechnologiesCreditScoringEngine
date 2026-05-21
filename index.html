@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis Credit Scoring Engine - Interactive ML Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js for ROC and Feature Importance -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons for clean dashboard elements -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo-section">
+                <h1>AEGIS CREDIT SCORING ENGINE</h1>
+                <p>Interactive Client-Side Machine Learning Model & Risk Analytics</p>
+            </div>
+            <div class="badge-tag">
+                <div class="pulse"></div>
+                <span>ML Core Online</span>
+            </div>
+        </header>
+
+        <!-- Dashboard Layout -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Sidebar Controls -->
+            <div class="sidebar">
+                
+                <!-- Dataset Controls -->
+                <div class="glass-card">
+                    <div class="card-title">
+                        <i data-lucide="database"></i>
+                        <span>Dataset Generator</span>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="slider-container">
+                            <label>Sample Size</label>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="dataset-samples" class="slider-style" min="500" max="5000" step="100" value="1000">
+                            <span id="samples-val" class="slider-val">1000</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="slider-container">
+                            <label>Target Default Rate</label>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="dataset-default-rate" class="slider-style" min="0.05" max="0.50" step="0.01" value="0.20">
+                            <span id="default-rate-val" class="slider-val">20%</span>
+                        </div>
+                    </div>
+
+                    <button id="btn-generate" class="btn-primary">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>Regenerate Dataset</span>
+                    </button>
+                </div>
+
+                <!-- Model Training Controls -->
+                <div class="glass-card">
+                    <div class="card-title">
+                        <i data-lucide="cpu"></i>
+                        <span>Model Hyperparameters</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Algorithm Selection</label>
+                        <select id="model-algo">
+                            <option value="logistic-regression">Logistic Regression</option>
+                            <option value="decision-tree">Decision Tree</option>
+                        </select>
+                    </div>
+
+                    <!-- Logistic Regression parameters -->
+                    <div id="lr-params">
+                        <div class="control-group">
+                            <div class="slider-container">
+                                <label>Learning Rate (α)</label>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="lr-rate" class="slider-style" min="0.01" max="0.5" step="0.01" value="0.1">
+                                <span id="lr-rate-val" class="slider-val">0.10</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="slider-container">
+                                <label>Training Epochs</label>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="lr-epochs" class="slider-style" min="20" max="300" step="10" value="100">
+                                <span id="lr-epochs-val" class="slider-val">100</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="slider-container">
+                                <label>L2 Regularization (λ)</label>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="lr-lambda" class="slider-style" min="0.0" max="0.1" step="0.005" value="0.01">
+                                <span id="lr-lambda-val" class="slider-val">0.010</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Decision Tree parameters -->
+                    <div id="dt-params" style="display: none;">
+                        <div class="control-group">
+                            <div class="slider-container">
+                                <label>Max Tree Depth</label>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="dt-depth" class="slider-style" min="2" max="10" step="1" value="5">
+                                <span id="dt-depth-val" class="slider-val">5</span>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="slider-container">
+                                <label>Min Samples for Split</label>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="dt-split" class="slider-style" min="2" max="50" step="1" value="10">
+                                <span id="dt-split-val" class="slider-val">10</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btn-train" class="btn-primary">
+                        <i data-lucide="play"></i>
+                        <span>Train Predictor Model</span>
+                    </button>
+
+                    <div id="console-output" class="console-box">Initializing session...</div>
+                </div>
+
+            </div>
+
+            <!-- Right Main Panels -->
+            <div class="main-content">
+                
+                <!-- Stat Cards -->
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Accuracy</span>
+                            <i data-lucide="check-circle-2"></i>
+                        </div>
+                        <div id="stat-accuracy" class="stat-value">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Precision</span>
+                            <i data-lucide="target"></i>
+                        </div>
+                        <div id="stat-precision" class="stat-value">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>Recall</span>
+                            <i data-lucide="activity"></i>
+                        </div>
+                        <div id="stat-recall" class="stat-value">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>AUC-ROC</span>
+                            <i data-lucide="trending-up"></i>
+                        </div>
+                        <div id="stat-auc" class="stat-value">--</div>
+                    </div>
+                </div>
+
+                <!-- Model Visualizations -->
+                <div class="dashboard-row-2col">
+                    <div class="glass-card">
+                        <div class="card-title">
+                            <i data-lucide="line-chart"></i>
+                            <span>ROC Curve Performance</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="roc-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card">
+                        <div class="card-title">
+                            <i data-lucide="grid"></i>
+                            <span>Confusion Matrix</span>
+                        </div>
+                        <div class="matrix-container">
+                            <div class="matrix-row">
+                                <div class="matrix-cell tn">
+                                    <span id="matrix-tn" class="cell-val">--</span>
+                                    <span class="cell-label">True Negatives</span>
+                                </div>
+                                <div class="matrix-cell fp">
+                                    <span id="matrix-fp" class="cell-val">--</span>
+                                    <span class="cell-label">False Positives</span>
+                                </div>
+                            </div>
+                            <div class="matrix-row">
+                                <div class="matrix-cell fn">
+                                    <span id="matrix-fn" class="cell-val">--</span>
+                                    <span class="cell-label">False Negatives</span>
+                                </div>
+                                <div class="matrix-cell tp">
+                                    <span id="matrix-tp" class="cell-val">--</span>
+                                    <span class="cell-label">True Positives</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Scoring Dashboard (What-if Simulator) -->
+                <div class="glass-card">
+                    <div class="card-title">
+                        <i data-lucide="sliders"></i>
+                        <span>Interactive Applicant Evaluation & What-If Simulator</span>
+                    </div>
+
+                    <div class="calculator-row">
+                        <!-- Left Side: Inputs -->
+                        <div class="calculator-inputs">
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Monthly Income ($)</span>
+                                    <span id="calc-income-val" class="calc-slider-value">$5,000</span>
+                                </div>
+                                <input type="range" id="calc-income" class="slider-style" min="1500" max="18000" step="100" value="5000">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Monthly Debt ($)</span>
+                                    <span id="calc-debt-val" class="calc-slider-value">$1,500</span>
+                                </div>
+                                <input type="range" id="calc-debt" class="slider-style" min="100" max="10000" step="50" value="1500">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Credit Card Utilization (%)</span>
+                                    <span id="calc-util-val" class="calc-slider-value">30%</span>
+                                </div>
+                                <input type="range" id="calc-util" class="slider-style" min="0" max="110" step="1" value="30">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Delinquencies (Last 2 Years)</span>
+                                    <span id="calc-delinq-val" class="calc-slider-value">0</span>
+                                </div>
+                                <input type="range" id="calc-delinq" class="slider-style" min="0" max="6" step="1" value="0">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Credit History Length (Years)</span>
+                                    <span id="calc-history-val" class="calc-slider-value">8 Years</span>
+                                </div>
+                                <input type="range" id="calc-history" class="slider-style" min="1" max="35" step="1" value="8">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Hard Inquiries</span>
+                                    <span id="calc-inq-val" class="calc-slider-value">1</span>
+                                </div>
+                                <input type="range" id="calc-inq" class="slider-style" min="0" max="10" step="1" value="1">
+                            </div>
+
+                            <div class="calc-slider-item">
+                                <div class="calc-slider-header">
+                                    <span class="calc-slider-label">Applicant Age</span>
+                                    <span id="calc-age-val" class="calc-slider-value">35</span>
+                                </div>
+                                <input type="range" id="calc-age" class="slider-style" min="18" max="75" step="1" value="35">
+                            </div>
+                        </div>
+
+                        <!-- Right Side: Scores & Explanations -->
+                        <div class="score-display-panel">
+                            <!-- Gauge -->
+                            <div class="gauge-outer">
+                                <div class="gauge-track"></div>
+                                <div id="gauge-score-fill" class="gauge-fill"></div>
+                                <div class="gauge-center-content">
+                                    <span id="score-text" class="gauge-score">--</span>
+                                    <span class="gauge-label">Credit Score</span>
+                                </div>
+                            </div>
+
+                            <div id="verdict" class="verdict-badge approved">Approved</div>
+                            <div class="prob-default">Probability of Good Credit: <span id="prob-val">--%</span></div>
+
+                            <!-- XAI Explanations -->
+                            <div class="xai-panel">
+                                <div class="tab-header">
+                                    <button class="tab-btn active" onclick="switchXaiTab('contributions')">Feature Contributions</button>
+                                    <button class="tab-btn" id="btn-tab-rules" onclick="switchXaiTab('rules')">Decision Path Rules</button>
+                                </div>
+
+                                <div id="xai-contributions" class="tab-content active">
+                                    <div class="waterfall-container" id="waterfall-box">
+                                        <!-- Will be dynamically populated -->
+                                    </div>
+                                </div>
+
+                                <div id="xai-rules" class="tab-content">
+                                    <div class="tree-rules-container" id="rules-box">
+                                        <!-- Will be dynamically populated for Decision Tree -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Recommendations -->
+                            <div class="recommendations-box">
+                                <div class="rec-title">
+                                    <i data-lucide="sparkles"></i>
+                                    <span>Credit Advisory Advisor</span>
+                                </div>
+                                <ul class="rec-list" id="rec-items">
+                                    <!-- Dynamic list -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+    <script>
+        // Init Lucide
+        lucide.createIcons();
+    </script>
+</body>
+</html>
